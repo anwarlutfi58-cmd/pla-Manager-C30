@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Layanan latar depan singkat penyambungan ADB Pemisah Suara
+         (alur pairing lewat notifikasi) bertipe dataSync. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Pemisah Suara Mode Lanjutan: klien ADB bawaan berbicara ke adbd
+         HP sendiri lewat soket TCP (127.0.0.1 / alamat Wi-Fi sendiri) dan
+         penemuan mDNS layanan Debugging Nirkabel. Tidak ada data yang
+         keluar dari HP. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Diberikan ke diri sendiri satu kali lewat sambungan ADB yang
+         sudah berpasangan (pm grant); dipakai hanya untuk menyalakan
+         lagi Debugging Nirkabel sesudah HP dinyalakan ulang. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /></intent>
+        <!-- Pemisah Suara: deteksi Suara Aplikasi Terpisah bawaan
+             Samsung (paket sistem multisound) untuk tombol pintasan. -->
+        <package android:name="com.samsung.android.setting.multisound" />
+        <intent><action android:name="android.settings.SOUND_SETTINGS" /></intent>
+        <!-- Pemisah Suara Mode Lanjutan: daftar aplikasi peluncur untuk
+             dicentang per kelompok keluaran, dan deteksi Shizuku. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="moe.shizuku.privileged.api" />
+    </queries>
+
+    <application
+        android:name=".PlaApp"
+        android:allowBackup="true"
+        android:extractNativeLibs="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher_round"
+        android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PlaManajer">
+
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".FileManagerActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ImageEditorActivity" android:label="PLA Gambar" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.EDIT" /><action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" /><data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".VideoEditorActivity" android:label="PLA Video" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.EDIT" /><action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" /><data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- PLA Teks: editor teks bawaan. Hanya tipe teks yang benar-benar
+             bisa dibuka/disunting yang didaftarkan. -->
+        <activity android:name=".TxtPdfActivity" android:label="PLA TXT ke PDF" />
+        <!-- PLA PDF: pembaca PDF bawaan (PdfBox-Android, sama seperti
+             fitur TXT ke PDF — murni Java, jalan di g64 dan g32). -->
+        <activity android:name=".PdfReaderActivity" android:label="PLA PDF" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".TextEditorActivity" android:label="PLA Teks" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.EDIT" /><action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pemutar musik bawaan. Labelnya "PLA Musik" (nama aslinya,
+             dikembalikan atas permintaan Lutfi 2026-12-06 sesudah sempat
+             diganti "Pemutar Musik PLA") — tetap jelas terbedakan dari
+             editor "PLA Audio" di daftar "Buka dengan"/"Bagikan". -->
+        <activity android:name=".AudioPlayerActivity" android:label="PLA Musik" android:launchMode="singleTop" android:exported="true">
+            <!-- "Buka dengan" dari WhatsApp/Telegram/penjelajah lain:
+                 ACTION_VIEW audio lewat skema lazim. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <!-- "Bagikan" ke pemutar: satu atau banyak audio sekaligus. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".AudioEditorActivity" android:label="PLA Audio" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.EDIT" /><action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" /><data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".util.MusicPlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
+        <service
+            android:name=".service.GlobalEqualizerService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
+        <activity android:name=".ui.GlobalEqualizerActivity" android:exported="false" />
+
+        <activity android:name=".ProjectManagerActivity" />
+        <activity android:name=".CodeEditorActivity" />
+        <activity android:name=".FavoritesActivity" />
+        <activity android:name=".TrashActivity" />
+        <activity android:name=".SettingsActivity" />
+        <activity android:name=".SettingsSectionActivity" />
+        <!-- Halaman Izin Aplikasi: semua izin dikumpulkan di awal
+             (tampil otomatis sekali pada pemasangan baru, dan dibuka
+             lagi dari Pengaturan > Izin Aplikasi). -->
+        <activity android:name=".PermissionsActivity" android:label="Izin Aplikasi" />
+        <activity android:name=".SplitAppPickerActivity" />
+        <!-- Pemisah Suara BERDIRI SENDIRI (2026-12-06): layar penuh
+             fitur ini, dipindah keluar dari Pengaturan. -->
+        <activity android:name=".AudioSplitActivity" android:label="Pemisah Suara" />
+        <!-- Alur pairing ADB lewat notifikasi: penerima kode 6 angka
+             yang diketik pengguna di kolom notifikasi (RemoteInput),
+             dan layanan latar depan singkat yang memasangkan. -->
+        <receiver
+            android:name=".AdbPairingCodeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.pla.manajer.ADB_PAIRING_CODE" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".AdbPairingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <activity android:name=".AppManagerActivity" />
+        <activity android:name=".MediaManagerActivity" />
+        <activity android:name=".CloudActivity" />
+        <activity android:name=".AudioMergeActivity" />
+        <activity android:name=".AudioMixerActivity" />
+        <activity android:name=".CollageActivity" />
+        <activity android:name=".VideoAdvancedActivity" />
+        <activity android:name=".GithubBuilderActivity" />
+        <activity android:name=".GithubRepoListActivity" />
+        <activity android:name=".GithubRepoDetailActivity" />
+        <activity android:name=".GithubFileListActivity" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Pemisah Suara Mode Lanjutan: penyedia Shizuku (jalan shell
+             cadangan bila pengguna memasang Shizuku). -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+            <activity
+            android:name=".GithubCodeEditActivity"
+            android:exported="false" />
+        <receiver
+            android:name=".BuildScheduleReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

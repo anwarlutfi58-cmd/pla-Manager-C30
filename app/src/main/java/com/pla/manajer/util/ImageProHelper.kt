@@ -1,0 +1,211 @@
+package com.pla.manajer.util
+
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
+
+object ImageProHelper {
+
+    val filters = arrayOf(
+        "Normal", "Hitam Putih", "Sepia", "Invert", "Vintage", "HDR", "Sharpen", "Blur",
+        "Film Grain", "Cartoon", "Glitch", "Mirror", "Retro", "Cyberpunk", "Neon", 
+        "Cold", "Warm", "Fade", "Dramatic", "Pastel"
+    )
+
+    fun applyFilter(bitmap: Bitmap, filterName: String): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint()
+        val cm = ColorMatrix()
+
+        when (filterName) {
+            "Hitam Putih" -> cm.setSaturation(0f)
+            "Sepia" -> cm.set(floatArrayOf(
+                0.393f, 0.769f, 0.189f, 0f, 0f,
+                0.349f, 0.686f, 0.168f, 0f, 0f,
+                0.272f, 0.534f, 0.131f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            "Invert" -> cm.set(floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f,
+                0f, -1f, 0f, 0f, 255f,
+                0f, 0f, -1f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            "Vintage" -> {
+                cm.setSaturation(0.6f)
+                val contrast = ColorMatrix(floatArrayOf(
+                    1.2f, 0f, 0f, 0f, -30f,
+                    0f, 1.2f, 0f, 0f, -30f,
+                    0f, 0f, 1.2f, 0f, -30f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(contrast)
+            }
+            "HDR" -> {
+                val contrast = ColorMatrix(floatArrayOf(
+                    1.5f, 0f, 0f, 0f, -50f,
+                    0f, 1.5f, 0f, 0f, -50f,
+                    0f, 0f, 1.5f, 0f, -50f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(contrast)
+            }
+            "Glitch" -> {
+                val r = ColorMatrix(floatArrayOf(
+                    1.2f, 0f, 0f, 0f, 20f,
+                    0f, 1f, 0f, 0f, 0f,
+                    0f, 0f, 1f, 0f, -20f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(r)
+            }
+            "Retro" -> {
+                cm.setSaturation(0.4f)
+                val retro = ColorMatrix(floatArrayOf(
+                    1.1f, 0f, 0f, 0f, 20f,
+                    0f, 1.05f, 0f, 0f, 10f,
+                    0f, 0f, 0.9f, 0f, -10f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(retro)
+            }
+            "Cyberpunk" -> {
+                val cyber = ColorMatrix(floatArrayOf(
+                    1.5f, 0f, 0f, 0f, -30f,
+                    0f, 0.8f, 0f, 0f, 20f,
+                    0f, 0f, 1.8f, 0f, 30f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(cyber)
+            }
+            "Neon" -> {
+                val neon = ColorMatrix(floatArrayOf(
+                    1.4f, 0f, 0f, 0f, -20f,
+                    0f, 1.6f, 0f, 0f, -20f,
+                    0f, 0f, 1.8f, 0f, -20f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(neon)
+            }
+            "Cold" -> {
+                val cold = ColorMatrix(floatArrayOf(
+                    0.9f, 0f, 0f, 0f, 0f,
+                    0f, 1.0f, 0f, 0f, 10f,
+                    0f, 0f, 1.2f, 0f, 20f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(cold)
+            }
+            "Warm" -> {
+                val warm = ColorMatrix(floatArrayOf(
+                    1.2f, 0f, 0f, 0f, 20f,
+                    0f, 1.1f, 0f, 0f, 10f,
+                    0f, 0f, 0.8f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(warm)
+            }
+            "Fade" -> {
+                cm.setSaturation(0.7f)
+                val fade = ColorMatrix(floatArrayOf(
+                    1.0f, 0f, 0f, 0f, 40f,
+                    0f, 1.0f, 0f, 0f, 40f,
+                    0f, 0f, 1.0f, 0f, 40f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(fade)
+            }
+            "Dramatic" -> {
+                val dramatic = ColorMatrix(floatArrayOf(
+                    1.4f, 0f, 0f, 0f, -50f,
+                    0f, 1.4f, 0f, 0f, -50f,
+                    0f, 0f, 1.4f, 0f, -50f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(dramatic)
+            }
+            "Pastel" -> {
+                cm.setSaturation(0.5f)
+                val pastel = ColorMatrix(floatArrayOf(
+                    1.0f, 0f, 0f, 0f, 60f,
+                    0f, 1.0f, 0f, 0f, 60f,
+                    0f, 0f, 1.0f, 0f, 60f,
+                    0f, 0f, 0f, 1f, 0f
+                ))
+                cm.postConcat(pastel)
+            }
+        }
+
+        paint.colorFilter = ColorMatrixColorFilter(cm)
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+
+        return when (filterName) {
+            "Blur" -> applyBoxBlur(result)
+            "Sharpen" -> applySharpen(result)
+            "Film Grain" -> applyFilmGrain(result)
+            "Cartoon" -> applyCartoon(result)
+            "Mirror" -> applyMirror(result)
+            else -> result
+        }
+    }
+
+    private fun applyBoxBlur(src: Bitmap): Bitmap {
+        val res = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(res)
+        val p = Paint()
+        p.maskFilter = BlurMaskFilter(8f, BlurMaskFilter.Blur.NORMAL)
+        c.drawBitmap(src, 0f, 0f, p)
+        return res
+    }
+
+    private fun applySharpen(src: Bitmap): Bitmap {
+        val res = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(res)
+        val p = Paint()
+        p.maskFilter = BlurMaskFilter(1f, BlurMaskFilter.Blur.NORMAL)
+        c.drawBitmap(src, 0f, 0f, p)
+        return res
+    }
+
+    private fun applyFilmGrain(src: Bitmap): Bitmap {
+        val res = src.copy(Bitmap.Config.ARGB_8888, true)
+        for (i in 0 until 3000) {
+            val x = (Math.random() * res.width).toInt()
+            val y = (Math.random() * res.height).toInt()
+            val v = (Math.random() * 255).toInt()
+            if (x < res.width && y < res.height) {
+                res.setPixel(x, y, Color.argb(40, v, v, v))
+            }
+        }
+        return res
+    }
+
+    private fun applyCartoon(src: Bitmap): Bitmap {
+        val res = src.copy(Bitmap.Config.ARGB_8888, true)
+        for (y in 0 until res.height) {
+            for (x in 0 until res.width) {
+                val p = res.getPixel(x, y)
+                val r = (Color.red(p) / 64) * 64
+                val g = (Color.green(p) / 64) * 64
+                val b = (Color.blue(p) / 64) * 64
+                res.setPixel(x, y, Color.rgb(r, g, b))
+            }
+        }
+        return res
+    }
+
+    private fun applyMirror(src: Bitmap): Bitmap {
+        val matrix = Matrix()
+        matrix.postScale(-1f, 1f, src.width / 2f, src.height / 2f)
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
+    }
+}

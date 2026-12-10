@@ -1,0 +1,102 @@
+name: Kompilasi APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ekstrak ZIP proyek (opsional)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "ℹ️  Tidak ada ZIP di root repo, lanjut build."
+          else
+            for z in "${zips[@]}"; do
+              echo "📦 Ekstrak $z"
+              unzip -o "$z"
+            done
+          fi
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Kunci rilis TETAP (sama dengan PLA Game): keystore disimpan sebagai
+      # secret repo PLA_KEYSTORE_BASE64, didekode ke berkas sementara runner.
+      # Tanpa ini APK tertandatangani kunci debug acak yang berganti tiap run
+      # sehingga update tidak pernah bisa ditimpa.
+      - name: Decode release keystore
+        env:
+          PLA_KEYSTORE_BASE64: ${{ secrets.PLA_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [ -z "$PLA_KEYSTORE_BASE64" ]; then
+            echo "PLA_KEYSTORE_BASE64 secret belum terpasang" >&2
+            exit 1
+          fi
+          printf '%s' "$PLA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pla-manager-release.p12"
+          echo "✅ Keystore rilis didekode dari secret"
+          ls -la "$RUNNER_TEMP/pla-manager-release.p12"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      # Pembantu Pemisah Suara Mode Lanjutan: kompilasi route/PlaAppRoute.java
+      # menjadi app/src/main/assets/plaroute.dex (dex yang sama juga ter-commit
+      # sebagai cadangan; langkah ini memastikan isinya selalu cocok sumbernya).
+      - name: Bangun dex pembantu Pemisah Suara
+        shell: bash
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          bash route/build_dex.sh
+
+      - name: Tetapkan versionCode naik otomatis
+        shell: bash
+        run: echo "PLA_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Build Release APK (khusus 32-bit C30)
+        run: gradle assembleG32Release --stacktrace --no-daemon
+        env:
+          PLA_KEYSTORE_FILE: ${{ runner.temp }}/pla-manager-release.p12
+          PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
+          PLA_KEY_ALIAS: ${{ secrets.PLA_KEY_ALIAS }}
+          PLA_KEY_PASSWORD: ${{ secrets.PLA_KEY_PASSWORD }}
+
+      - name: Verifikasi Tanda Tangan APK
+        shell: bash
+        run: |
+          APK=$(ls app/build/outputs/apk/*/release/*.apk | head -n 1)
+          echo "📱 APK: $APK"
+          echo "📏 Ukuran: $(du -h "$APK" | cut -f1)"
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner 2>/dev/null | sort -r | head -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            echo "🔐 Memverifikasi tanda tangan..."
+            "$APKSIGNER" verify --verbose --print-certs "$APK" || echo "⚠️ Verifikasi gagal!"
+          else
+            echo "ℹ️ apksigner tidak ditemukan, lewati."
+          fi
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLA-Manajer-C30
+          path: |
+            app/build/outputs/apk/g32/release/*.apk
+          if-no-files-found: error

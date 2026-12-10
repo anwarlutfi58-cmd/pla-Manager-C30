@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/settings_title"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="Pilih menu. Setiap menu membuka halamannya sendiri berisi pengaturannya."
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnMenuHome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Tampilan Beranda. Atur kartu Cloud, Sampah, Favorit, dan Proyek yang tampil di Beranda."
+                android:minHeight="56dp"
+                android:text="Tampilan Beranda"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuFeatures"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Fitur dan Editor. Nyalakan atau matikan menu Edit Gambar, Edit Audio, Edit Video, Pembuat Aplikasi, dan PLA TXT ke PDF."
+                android:minHeight="56dp"
+                android:text="Fitur dan Editor"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuHidden"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Berkas Tersembunyi. Atur apakah berkas dan folder berawalan titik disembunyikan atau ditampilkan."
+                android:minHeight="56dp"
+                android:text="Berkas Tersembunyi"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuFileDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Rincian Berkas. Atur jam dan menit pada rincian berkas, dan lihat lokasi folder Sampah."
+                android:minHeight="56dp"
+                android:text="Rincian Berkas"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuSound"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Suara dan Equalizer. Nyalakan atau matikan Equalizer Global 32 pita."
+                android:minHeight="56dp"
+                android:text="Suara dan Equalizer"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuEditorAccess"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka menu Editor Teks dan Aksesibilitas. Atur ukuran font editor, petunjuk screen reader, dan warna aksen aplikasi."
+                android:minHeight="56dp"
+                android:text="Editor Teks dan Aksesibilitas"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnMenuPermissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="Buka halaman Izin Aplikasi. Semua izin yang dibutuhkan aplikasi dikumpulkan di satu tempat: berkas media, notifikasi, Bluetooth, akses semua berkas, memasang APK, dan memasang nada dering."
+                android:minHeight="56dp"
+                android:text="Izin Aplikasi"
+                android:textSize="16sp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabBack"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:contentDescription="Kembali"
+        app:srcCompat="@drawable/ic_back" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

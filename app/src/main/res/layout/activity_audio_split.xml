@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layar Pemisah Suara BERDIRI SENDIRI (permintaan Lutfi 2026-12-06):
+     fitur ini sederajat Edit Foto / Edit Audio / Equalizer Global —
+     layar penuhnya sendiri, tidak lagi menumpuk di Pengaturan.
+     ID-ID view dipertahankan sama agar logika tidak berubah.
+     Susunan layar (perintah Lutfi 2026-12-07): saklar utama
+     pemisahan PALING ATAS, lalu pilihan keluaran pemutar musik,
+     lalu dua baris kelompok aplikasi (speaker HP, Bluetooth / headset kabel);
+     unsur lain (status + tombol sambungan, periksa status)
+     di BAWAH keempat blok itu. TANPA judul bagian
+     dan TANPA teks penjelasan — hanya label kontrol pendek +
+     nilai status hidup. Saklar INDUK pengaktifan TIDAK ada di
+     layar ini (perintah Lutfi 2026-12-07): pengaktifan cukup
+     dari Pengaturan, jangan dobel. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvSplitScreenTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:text="Pemisah Suara"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:contentDescription="Layar Pemisah Suara" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- Hanya tampil di Android < 12: status ketersediaan
+                     Mode Lanjutan. Di Android 12+ disembunyikan kode. -->
+                <TextView
+                    android:id="@+id/tvSplitAdvIntro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp" />
+
+                <!-- (1) Saklar utama pemisahan: PALING ATAS -->
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swAudioSplit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Pisahkan suara aplikasi"
+                    android:textSize="14sp" />
+
+                <!-- (2) Pilihan keluaran pemutar musik -->
+                <RadioGroup
+                    android:id="@+id/rgPlayerOutput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rbOutputSystem"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Ikuti Sistem (bawaan)"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rbOutputSpeaker"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Speaker HP"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rbOutputBluetooth"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Bluetooth"
+                        android:textSize="14sp" />
+                </RadioGroup>
+
+                <!-- (3) Kelompok speaker HP -->
+                <LinearLayout
+                    android:id="@+id/llSplitGroupSpeaker"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Aplikasi di speaker HP"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSplitSpeakerSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- (4) Kelompok Bluetooth / headset kabel (gabungan) -->
+                <LinearLayout
+                    android:id="@+id/llSplitGroupBt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Aplikasi di Bluetooth / headset kabel"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSplitBtSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSplitStatusLine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvBluetoothStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvAdbStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvPairingSteps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAdbPair"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Sambungkan ADB (Pairing)"
+                    android:contentDescription="Sambungkan ADB bawaan dengan kode penyambungan Debugging Nirkabel" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnWirelessSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Buka Pengaturan Pengembang"
+                    android:contentDescription="Buka Pengaturan Pengembang untuk menyalakan Debugging Nirkabel" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPairInApp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Isi Kode di Dalam Aplikasi (Cadangan)"
+                    android:contentDescription="Isi kode penyambungan di dalam aplikasi (cadangan)" />
+
+                <TextView
+                    android:id="@+id/tvShizukuStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnShizuku"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Buka Shizuku"
+                    android:contentDescription="Buka aplikasi Shizuku atau minta izin Shizuku" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSplitStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="Periksa Status Aplikasi"
+                    android:contentDescription="Periksa status keluaran suara tiap aplikasi yang dicentang" />
+
+                <TextView
+                    android:id="@+id/tvSplitStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabBack"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:contentDescription="Kembali"
+        app:srcCompat="@drawable/ic_back" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
