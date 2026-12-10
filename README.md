@@ -5,7 +5,7 @@ Repo ini jalur khusus PLA Manajer untuk HP Android 32-bit
 
 - Hanya membangun varian 32-bit (armeabi-v7a) dengan mesin
   MobileFFmpeg 4.4.LTS.
-- Artifact: **PLA-Manajer-C30** (satu APK: PLA-Manajer-C30.apk).
+- Artifact: **PLA-Manajer-C30-32bit** (satu APK: PLA-Manajer-C30-32bit.apk).
 - Kunci tanda tangan sama dengan PLA Game / repo utama, jadi
   update bisa langsung ditimpa.
 - versionCode naik otomatis tiap build (1000 + nomor run).

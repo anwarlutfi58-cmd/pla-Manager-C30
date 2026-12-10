@@ -96,7 +96,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: PLA-Manajer-C30
+          name: PLA-Manajer-C30-32bit
           path: |
             app/build/outputs/apk/g32/release/*.apk
           if-no-files-found: error
