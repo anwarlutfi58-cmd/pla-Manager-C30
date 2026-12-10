@@ -12,11 +12,14 @@ android {
         applicationId = "com.pla.manajer"
         minSdk = 24
         targetSdk = 34
-        // Repo C30: versionCode diisi workflow (1000 + nomor run)
-        // supaya setiap build selalu lebih tinggi dari sebelumnya
-        // dan tidak pernah ditolak sebagai penurunan versi.
+        // Repo C30: versionCode (1000 + nomor run) dan versionName
+        // (1.4.<nomor run>, sejalan garis 1.4 repo utama dan selalu
+        // di atas 1.3.2 lama) diisi workflow supaya setiap build
+        // selalu lebih tinggi dari sebelumnya, tidak pernah ditolak
+        // sebagai penurunan versi, dan tag GitHub Release untuk
+        // PLA Store tidak bertabrakan antar-build.
         versionCode = System.getenv("PLA_VERSION_CODE")?.toIntOrNull() ?: 100
-        versionName = "1.3.2"
+        versionName = System.getenv("PLA_VERSION_NAME") ?: "1.3.2"
 
     }
 
