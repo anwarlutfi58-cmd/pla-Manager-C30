@@ -18,6 +18,7 @@ import com.pla.manajer.databinding.ActivityMainBinding
 import com.pla.manajer.service.GlobalEqualizerService
 import com.pla.manajer.ui.GlobalEqualizerActivity
 import com.pla.manajer.util.CompletionSound
+import com.pla.manajer.util.LastQueueStore
 import com.pla.manajer.util.MediaScannerHelper
 import com.pla.manajer.util.MusicPlaybackService
 import com.pla.manajer.util.NotificationHelper
@@ -33,6 +34,15 @@ import java.io.FileOutputStream
 class MainActivity : AppCompatActivity() {
     private lateinit var b: ActivityMainBinding
     private lateinit var prefs: Prefs
+
+    companion object {
+        // Bilah pemutar terakhir ditutup pengguna untuk SESI ini
+        // (tombol tutup pada bilah, permintaan Lutfi 2026-12-11):
+        // bilah sembunyi sampai lagu LAIN diputar. Saklar Pengaturan
+        // "Tampilkan Pemutar Terakhir di Beranda" tetap pengatur
+        // permanennya. Keadaan ini sengaja hanya di memori proses.
+        var homeMiniDismissedPath: String = ""
+    }
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let { handleSelectedFile(it, ImageEditorActivity::class.java) }
@@ -145,8 +155,14 @@ class MainActivity : AppCompatActivity() {
         // terakhir dari posisi tersimpan. Keadaan putar/jeda
         // mengikuti siaran MusicPlaybackService.
         b.miniPlayerHome.setOnClickListener { openFullPlayerFromHome() }
-        b.tvMiniHomeTitle.setOnClickListener { openFullPlayerFromHome() }
+        b.miniHomeText.setOnClickListener { openFullPlayerFromHome() }
         b.btnMiniHomePlay.setOnClickListener { onHomeMiniPlayClicked() }
+        b.btnMiniHomeClose.setOnClickListener {
+            // Tutup untuk sesi ini saja: sembunyi sampai lagu lain
+            // diputar; putar yang sedang berjalan tidak dihentikan.
+            homeMiniDismissedPath = PlaMediaPlayer.currentFile?.absolutePath ?: prefs.lastPlayedPath
+            refreshMiniPlayer()
+        }
         try {
             val f = IntentFilter().apply {
                 addAction(AudioPlayerActivity.ACTION_STATE_CHANGED)
@@ -200,6 +216,16 @@ class MainActivity : AppCompatActivity() {
 
     private var homeMiniReceiverRegistered = false
 
+    // Penyembuhan angka antrean bilah mini (tindak lanjut keluhan
+    // Lutfi 2026-12-11): catatan lama hanya berisi satu lagu tanpa
+    // konteks, jadi angka "Lagu X dari N" membeku di 1 walau foldernya
+    // berisi 900+ lagu. Selama angkanya masih 1, bilah mini memulihkan
+    // konteksnya sendiri dari folder lagu itu di latar (sekali jalan
+    // per lagu; lagu yang foldernya memang satu lagu diingat supaya
+    // tidak dicacah berulang tiap siaran keadaan).
+    private var homeMiniHealInFlightPath = ""
+    private var homeMiniHealSinglePath = ""
+
     /** Siaran keadaan putar dari MusicPlaybackService: segarkan
      * bilah mini Beranda supaya ikon dan judulnya selalu sebenarnya. */
     private val homeMiniStateReceiver = object : BroadcastReceiver() {
@@ -222,7 +248,16 @@ class MainActivity : AppCompatActivity() {
         val savedPath = prefs.lastPlayedPath
         val savedFile = if (savedPath.isNotEmpty()) File(savedPath) else null
         val hasSaved = savedFile != null && savedFile.exists()
-        if (!prefs.showHomeMiniPlayer || (current == null && !hasSaved)) {
+        val currentPath = current?.absolutePath ?: savedPath
+        // Ditutup pengguna untuk sesi ini: tetap sembunyi selama
+        // lagunya masih lagu yang sama; lagu lain yang diputar
+        // membatalkan penutupan itu dan bilah muncul lagi.
+        if (homeMiniDismissedPath.isNotEmpty() && currentPath != homeMiniDismissedPath) {
+            homeMiniDismissedPath = ""
+        }
+        if (!prefs.showHomeMiniPlayer || (current == null && !hasSaved) ||
+            (homeMiniDismissedPath.isNotEmpty() && currentPath == homeMiniDismissedPath)
+        ) {
             b.miniPlayerHome.visibility = View.GONE
             setHomeBottomPadding(false)
             return
@@ -236,13 +271,61 @@ class MainActivity : AppCompatActivity() {
             title = prefs.lastPlayedTitle.ifEmpty { savedFile!!.name }
             playing = false
         }
+        // Kedudukan antrean dari konteks tersimpan (diperbarui layanan
+        // tiap lagu berganti) — baris kedua bilah, menggantikan
+        // pengulangan judul yang dulu terbaca dua-tiga kali.
+        val total = prefs.lastQueueTotal
+        // Angka masih 1 (atau belum ada): catatan lama tanpa konteks.
+        // Sembuhkan dari folder lagu itu di latar — pengguna tidak
+        // boleh diharuskan memutar ulang manual dari folder/kategori
+        // hanya supaya jumlahnya benar.
+        if (total <= 1) healHomeMiniQueue(currentPath)
+        val queueLine = if (total > 0) "Lagu ${prefs.lastQueueIndex + 1} dari $total" else ""
         b.miniPlayerHome.visibility = View.VISIBLE
         setHomeBottomPadding(true)
         b.tvMiniHomeTitle.text = title
-        b.tvMiniHomeTitle.contentDescription = "Buka pemutar, lagu terakhir: $title"
-        b.miniPlayerHome.contentDescription = "Pemutar terakhir: $title. Ketuk untuk membuka pemutar."
+        b.tvMiniHomeQueue.text = queueLine
+        b.tvMiniHomeQueue.visibility = if (queueLine.isEmpty()) View.GONE else View.VISIBLE
+        // Satu pengumuman TalkBack untuk seluruh blok teks: judul
+        // disebut SATU kali, lalu kedudukan antreannya.
+        b.miniHomeText.contentDescription =
+            "Pemutar terakhir: $title." + (if (queueLine.isNotEmpty()) " $queueLine." else "") +
+                " Ketuk untuk membuka pemutar."
         b.btnMiniHomePlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
-        b.btnMiniHomePlay.contentDescription = if (playing) "Jeda $title" else "Putar $title"
+        b.btnMiniHomePlay.contentDescription = if (playing) "Jeda" else "Putar"
+    }
+
+    /**
+     * Sembuhkan konteks antrean bilah mini dari folder lagu [path]
+     * (catatan lama satu lagu). Berjalan di latar; sesudahnya bilah
+     * disegarkan sehingga angka "Lagu X dari N" langsung sebenarnya.
+     * Folder yang memang hanya berisi satu lagu diingat di
+     * [homeMiniHealSinglePath] supaya tidak dicacah berulang-ulang.
+     */
+    private fun healHomeMiniQueue(path: String) {
+        if (path.isEmpty() || !File(path).exists()) return
+        if (homeMiniHealInFlightPath == path || homeMiniHealSinglePath == path) return
+        homeMiniHealInFlightPath = path
+        lifecycleScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                try { LastQueueStore.restoreQueue(this@MainActivity, path) } catch (_: Exception) { null }
+            }
+            homeMiniHealInFlightPath = ""
+            // Sesi yang sedang berjalan (putar/jeda) ikut dinaikkan
+            // menjadi antrean utuh di tempat — tidak ada jalur yang
+            // memegang antrean satu lagu terpisah dari sesi yang sama.
+            if (restored != null && restored.first.size > 1 &&
+                PlaMediaPlayer.currentFile?.absolutePath == path
+            ) {
+                sendUpdateQueue(restored.first, restored.second)
+            }
+            if (restored == null || restored.first.size <= 1) {
+                homeMiniHealSinglePath = path
+            } else if (homeMiniHealSinglePath == path) {
+                homeMiniHealSinglePath = ""
+            }
+            refreshMiniPlayer()
+        }
     }
 
     /** Bilah mengambang menutupi sudut isi Beranda; beri ruang bawah
@@ -254,23 +337,61 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Ketuk tombol putar/jeda bilah mini: pemutar hidup = putar/jeda
-     * seperti biasa; pemutar belum hidup = lanjutkan lagu terakhir
-     * dari simpanan, dari posisi terakhir yang tersimpan. */
+     * seperti biasa; pemutar belum hidup = lanjutkan dari simpanan —
+     * antrean UTUH dipulihkan dari konteksnya (folder asal / daftar
+     * eksplisit), bukan satu lagu seperti dulu (keluhan Lutfi
+     * 2026-12-11: folder 64 lagu terbaca 1). Sumber hilang = jatuh
+     * jujur ke satu lagu. */
     private fun onHomeMiniPlayClicked() {
-        if (PlaMediaPlayer.currentFile != null) {
+        val currentFile = PlaMediaPlayer.currentFile
+        if (currentFile != null && (PlaMediaPlayer.isPlaying || prefs.lastQueueTotal > 1)) {
             sendPlayerCommand(NotificationHelper.ACTION_PLAY_PAUSE)
-        } else {
-            val path = prefs.lastPlayedPath
-            if (path.isEmpty() || !File(path).exists()) { refreshMiniPlayer(); return }
-            val i = Intent(this, MusicPlaybackService::class.java).apply {
-                action = MusicPlaybackService.CMD_PLAY_LIST
-                putStringArrayListExtra(MusicPlaybackService.EXTRA_PATHS, arrayListOf(path))
-                putExtra(MusicPlaybackService.EXTRA_START_INDEX, 0)
-                putExtra(MusicPlaybackService.EXTRA_START_POSITION, prefs.lastPlayedPosition)
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
+            b.btnMiniHomePlay.postDelayed({ refreshMiniPlayer() }, 400)
+            return
         }
-        b.btnMiniHomePlay.postDelayed({ refreshMiniPlayer() }, 400)
+        // Pemutar belum hidup, ATAU hidup tetapi antreannya masih satu
+        // lagu warisan catatan lama (sedang jeda): pulihkan antrean
+        // UTUH dari konteks/foldernya dan mulai dari titik terakhir,
+        // supaya lagu berikutnya benar-benar ada — bukan sekadar
+        // melanjutkan antrean satu lagu itu.
+        val path = currentFile?.absolutePath ?: prefs.lastPlayedPath
+        if (path.isEmpty() || !File(path).exists()) { refreshMiniPlayer(); return }
+        val startPosition = if (currentFile != null) PlaMediaPlayer.getCurrentPosition()
+            else prefs.lastPlayedPosition
+        lifecycleScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                try { LastQueueStore.restoreQueue(this@MainActivity, path) } catch (_: Exception) { null }
+            }
+            val queue = restored?.first ?: listOf(path)
+            val index = restored?.second ?: 0
+            if (currentFile != null) {
+                // Sesi yang sama dinaikkan menjadi antrean utuh di
+                // tempat lalu dilanjutkan — pemutarnya satu, lagu dan
+                // titik jedanya tidak dimulai ulang.
+                sendUpdateQueue(queue, index)
+                sendPlayerCommand(MusicPlaybackService.CMD_RESUME)
+            } else {
+                val i = Intent(this@MainActivity, MusicPlaybackService::class.java).apply {
+                    action = MusicPlaybackService.CMD_PLAY_LIST
+                    putStringArrayListExtra(MusicPlaybackService.EXTRA_PATHS, ArrayList(queue))
+                    putExtra(MusicPlaybackService.EXTRA_START_INDEX, index)
+                    putExtra(MusicPlaybackService.EXTRA_START_POSITION, startPosition)
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
+            }
+            b.btnMiniHomePlay.postDelayed({ refreshMiniPlayer() }, 400)
+        }
+    }
+
+    /** Naikkan antrean sesi pemutar yang sedang berjalan menjadi
+     * [queue] di tempat, tanpa menginterupsi lagu sekarang. */
+    private fun sendUpdateQueue(queue: List<String>, index: Int) {
+        val i = Intent(this, MusicPlaybackService::class.java).apply {
+            action = MusicPlaybackService.CMD_UPDATE_QUEUE
+            putStringArrayListExtra(MusicPlaybackService.EXTRA_PATHS, ArrayList(queue))
+            putExtra(MusicPlaybackService.EXTRA_START_INDEX, index)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
     }
 
     private fun sendPlayerCommand(action: String) {
@@ -278,18 +399,29 @@ class MainActivity : AppCompatActivity() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(i) else startService(i)
     }
 
-    /** Ketuk judul/bilah mini: buka pemutar penuh pada lagu terakhir.
-     * Bila pemutar belum hidup, posisi tersimpan ikut dikirim supaya
-     * pemutar penuh juga melanjutkan dari titik terakhir. */
+    /** Ketuk judul/bilah mini: buka pemutar penuh pada lagu terakhir
+     * dengan antrean UTUH hasil pemulihan konteks (kedudukan lagu
+     * dipertahankan lewat "start_index", tanpa rotasi). Bila pemutar
+     * belum hidup, posisi tersimpan ikut dikirim supaya pemutar penuh
+     * juga melanjutkan dari titik terakhir. */
     private fun openFullPlayerFromHome() {
         val current = PlaMediaPlayer.currentFile
         val path = current?.absolutePath ?: prefs.lastPlayedPath
         if (path.isEmpty() || !File(path).exists()) { refreshMiniPlayer(); return }
-        startActivity(Intent(this, AudioPlayerActivity::class.java).apply {
-            putStringArrayListExtra("file_paths", arrayListOf(path))
-            putExtra("start_path", path)
-            if (current == null) putExtra(AudioPlayerActivity.EXTRA_START_POSITION_MS, prefs.lastPlayedPosition)
-        })
+        val startPosition = if (current == null) prefs.lastPlayedPosition else 0
+        lifecycleScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                try { LastQueueStore.restoreQueue(this@MainActivity, path) } catch (_: Exception) { null }
+            }
+            val queue = restored?.first ?: listOf(path)
+            val index = restored?.second ?: 0
+            startActivity(Intent(this@MainActivity, AudioPlayerActivity::class.java).apply {
+                putStringArrayListExtra("file_paths", ArrayList(queue))
+                putExtra("start_path", path)
+                putExtra("start_index", index)
+                if (current == null) putExtra(AudioPlayerActivity.EXTRA_START_POSITION_MS, startPosition)
+            })
+        }
     }
 
     override fun onResume() {
