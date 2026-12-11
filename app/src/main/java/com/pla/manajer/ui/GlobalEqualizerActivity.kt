@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
@@ -46,7 +47,7 @@ class GlobalEqualizerActivity : AppCompatActivity() {
         layout.addView(title)
 
         val info = TextView(this).apply {
-            text = "Bila dinyalakan, equalizer ini menempel ke suara seluruh HP: sesi campuran global dan setiap aplikasi yang mulai memutar (misalnya YouTube atau Spotify) ditempeli setelan yang sama lewat layanan yang berjalan di latar depan. Catatan jujur: sebagian merek/tipe HP membatasi efek antar-aplikasi untuk aplikasi pihak ketiga, jadi hasilnya di HP ini baru terbukti saat Anda mencobanya. Jika dimatikan, kartu EQ di beranda akan disembunyikan."
+            text = "Bila dinyalakan, equalizer ini menempel ke suara seluruh HP: sesi campuran global dan setiap aplikasi yang mulai memutar (misalnya YouTube atau Spotify) ditempeli setelan yang sama lewat layanan yang berjalan di latar depan. Catatan jujur: sebagian merek/tipe HP membatasi efek antar-aplikasi untuk aplikasi pihak ketiga, jadi hasilnya di HP ini baru terbukti saat Anda mencobanya. Mematikan efek di sini tidak menghilangkan tombol Equalizer di Beranda; tampilnya tombol itu diatur dari Pengaturan."
             textSize = 12f
             setTextColor(Color.GRAY)
             setPadding(0, 0, 0, 8)
@@ -61,10 +62,10 @@ class GlobalEqualizerActivity : AppCompatActivity() {
         statusView = status
         layout.addView(status)
 
-        // ===== SAKLAR UTAMA ON/OFF (sinkron dengan Pengaturan & Beranda) =====
+        // ===== SAKLAR EFEK ON/OFF (hanya efek; tombol Beranda diatur Pengaturan) =====
         val masterSwitch = Switch(this).apply {
             text = "Aktifkan Equalizer"
-            contentDescription = "Saklar equalizer global"
+            contentDescription = "Saklar efek equalizer global"
             setTextColor(Color.WHITE)
             textSize = 16f
             isChecked = prefs.eqEnabled
@@ -81,12 +82,58 @@ class GlobalEqualizerActivity : AppCompatActivity() {
                     }
                 } else {
                     stopService(Intent(this@GlobalEqualizerActivity, GlobalEqualizerService::class.java))
-                    Toast.makeText(this@GlobalEqualizerActivity, "Equalizer MATI. Kartu EQ disembunyikan dari beranda.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@GlobalEqualizerActivity, "Equalizer MATI.", Toast.LENGTH_SHORT).show()
                 }
                 refreshStatus()
             }
         }
-        layout.addView(masterSwitch)
+        // Tombol Segarkan di sebelah saklar on/off (permintaan Lutfi
+        // 2026-12-11): menerapkan ulang equalizer ke semua sesi audio
+        // yang sedang aktif saat itu juga.
+        val refreshButton = Button(this).apply {
+            text = "Segarkan"
+            contentDescription = "Segarkan equalizer"
+            setOnClickListener {
+                if (!prefs.eqEnabled) {
+                    // Jujur: tidak menyalakan diam-diam.
+                    Toast.makeText(
+                        this@GlobalEqualizerActivity,
+                        "Equalizer sedang mati. Nyalakan dulu saklarnya, lalu segarkan.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+                // Pastikan layanan berjalan (mendaftarkan penerima sesi
+                // aplikasi lain + menempel sesi global), lalu pasang
+                // ulang efek di semua sesi yang dikenal.
+                try {
+                    val intent = Intent(this@GlobalEqualizerActivity, GlobalEqualizerService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+                } catch (_: Throwable) {
+                }
+                val count = com.pla.manajer.util.GlobalFxEngine.refreshAttachedSessions()
+                // Pemutar internal: bila sesi global tidak menempel,
+                // tempeli sesi pemutarnya sendiri (satu lagu satu rantai
+                // dijaga PlaAudioFx).
+                if (PlaMediaPlayer.audioSessionId > 0) {
+                    PlaAudioFx.attach(PlaMediaPlayer.audioSessionId)
+                }
+                refreshStatus()
+                Toast.makeText(
+                    this@GlobalEqualizerActivity,
+                    if (count >= 0) "Equalizer disegarkan, menempel di $count sesi."
+                    else "Equalizer sedang mati.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        val switchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(masterSwitch, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(refreshButton)
+        }
+        layout.addView(switchRow)
 
         // ===== BASS BOOST =====
         val bassLabel = TextView(this).apply {
